@@ -3,6 +3,7 @@ package com.example.policychat;
 import com.knuddels.jtokkit.Encodings;
 import com.knuddels.jtokkit.api.Encoding;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import org.springframework.stereotype.Component;
 
@@ -75,7 +76,7 @@ final class PromptBuilder {
         }
         if (optimized && maxTurns > 0) {
             // Extract complete verified facts, preserving numbers and policy exceptions.
-            var facts = new java.util.LinkedHashSet<String>();
+            var facts = new LinkedHashSet<String>();
             String summary = "";
             for (int i = turns.size() - retained - 1; i >= 0 && facts.size() < 4; i--) {
                 Turn older = turns.get(i);

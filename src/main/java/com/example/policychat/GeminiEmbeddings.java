@@ -6,8 +6,10 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import org.springframework.http.HttpStatus;
 
 final class GeminiEmbeddings {
     static final int DIMENSIONS = 768;
@@ -33,7 +35,7 @@ final class GeminiEmbeddings {
                     .build();
             var response = client.send(request, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() != 200) {
-                throw new ApiFailure(org.springframework.http.HttpStatus.BAD_GATEWAY,
+                throw new ApiFailure(HttpStatus.BAD_GATEWAY,
                         "gemini_" + response.statusCode(), "Gemini HTTP " + response.statusCode() + " during embedding");
             }
             return parse(response.body(), inputs.size());
@@ -48,7 +50,7 @@ final class GeminiEmbeddings {
     List<String> parse(String body, int expected) throws java.io.IOException {
         var rows = json.readTree(body).path("embeddings");
         if (!rows.isArray() || rows.size() != expected) throw ApiFailure.modelUnavailable();
-        var result = new java.util.ArrayList<String>();
+        var result = new ArrayList<String>();
         for (var row : rows) {
             var values = row.path("values");
             if (!values.isArray() || values.size() != DIMENSIONS) throw ApiFailure.modelUnavailable();

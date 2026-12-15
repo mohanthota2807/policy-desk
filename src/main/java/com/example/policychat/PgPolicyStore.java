@@ -10,6 +10,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.StringJoiner;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
 
 final class PgPolicyStore {
     private final String url;
@@ -27,7 +29,7 @@ final class PgPolicyStore {
         this.vocabulary = vocabulary;
         this.size = chunks.size();
         var rows = weights.stream().map(this::encode).toList();
-        revision = java.util.UUID.nameUUIDFromBytes((vocabulary.toString() + chunks + rows + (semantic == null ? "" : GeminiEmbeddings.MODEL + GeminiEmbeddings.DIMENSIONS))
+        revision = UUID.nameUUIDFromBytes((vocabulary.toString() + chunks + rows + (semantic == null ? "" : GeminiEmbeddings.MODEL + GeminiEmbeddings.DIMENSIONS))
                 .getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();
         try (var db = connect()) {
             db.setAutoCommit(false);
@@ -109,7 +111,7 @@ final class PgPolicyStore {
             if (scores.size() != size) throw new SQLException("Missing policy sections");
             return scores;
         } catch (SQLException error) {
-            throw new ApiFailure(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,
+            throw new ApiFailure(HttpStatus.SERVICE_UNAVAILABLE,
                     "policy_store", "Policy search is temporarily unavailable.");
         }
     }

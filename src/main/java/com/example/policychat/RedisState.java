@@ -1,6 +1,7 @@
 package com.example.policychat;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.annotation.PreDestroy;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -33,7 +34,7 @@ final class RedisState {
         client = Redisson.create(config);
     }
 
-    @jakarta.annotation.PreDestroy
+    @PreDestroy
     void close() { client.shutdown(); }
 
     <T> T locked(String owner, Supplier<T> action) {

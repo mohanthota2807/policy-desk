@@ -12,6 +12,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.support.ResourcePatternResolver;
 import org.springframework.stereotype.Component;
 
@@ -66,10 +68,10 @@ final class PolicyIndex {
         this(resources, "", "", null);
     }
 
-    @org.springframework.beans.factory.annotation.Autowired
+    @Autowired
     PolicyIndex(ResourcePatternResolver resources,
-                @org.springframework.beans.factory.annotation.Value("${policy.jdbc-url:}") String url,
-                @org.springframework.beans.factory.annotation.Value("${policy.password-file:}") String passwordFile,
+                @Value("${policy.jdbc-url:}") String url,
+                @Value("${policy.password-file:}") String passwordFile,
                 AiSettings settings) throws IOException {
         semantic = settings != null && settings.provider() == AiSettings.Provider.GEMINI;
         if (semantic && url.isBlank()) throw new IllegalStateException("Enable pgvector for Gemini retrieval");

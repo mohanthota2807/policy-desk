@@ -1,5 +1,6 @@
 $ErrorActionPreference = 'Stop'
-Push-Location $PSScriptRoot
+$projectRoot = Split-Path -Parent $PSScriptRoot
+Push-Location $projectRoot
 try {
     if (!$env:JAVA_HOME) { $env:JAVA_HOME = Split-Path (Split-Path (Get-Command javac).Source) }
     $env:AI_MODEL = if ($env:GEMINI_MODEL) { $env:GEMINI_MODEL } else { 'gemini-3.1-flash-lite' }
@@ -18,7 +19,7 @@ try {
     }
     if (!$env:GEMINI_API_KEY) { throw 'No key provided.' }
     $started = Get-Date
-    $progressPath = Join-Path $PSScriptRoot 'gemini-semantic-progress.log'
+    $progressPath = Join-Path $projectRoot 'gemini-semantic-progress.log'
     'Starting Gemini benchmark with pgvector' | Set-Content -Encoding UTF8 $progressPath
     & .\mvnw.cmd -B -ntp '-Dspring.profiles.active=pgvector,redis' '-Dtest=OptimizationBenchmarkTest' '-Dbenchmark.provider=gemini' test |
         ForEach-Object {

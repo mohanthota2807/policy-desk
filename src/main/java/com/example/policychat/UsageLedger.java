@@ -1,11 +1,12 @@
 package com.example.policychat;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.github.bucket4j.Bucket;
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -13,7 +14,10 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayDeque;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -41,9 +45,9 @@ final class UsageLedger {
         this.settings = settings;
     }
 
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @Autowired(required = false)
     RedisState redis;
-    private final Map<String, io.github.bucket4j.Bucket> buckets = new HashMap<>();
+    private final Map<String, Bucket> buckets = new HashMap<>();
 
     <T> T locked(String owner, java.util.function.Supplier<T> action) {
         if (redis == null) return action.get();
@@ -60,16 +64,16 @@ final class UsageLedger {
         if (totals != null) load(owner, totals);
         else daily.remove(key);
         var times = redis.get("window:" + owner, Instant[].class);
-        windows.put(owner, times == null ? new ArrayDeque<>() : new ArrayDeque<>(java.util.List.of(times)));
+        windows.put(owner, times == null ? new ArrayDeque<>() : new ArrayDeque<>(List.of(times)));
     }
 
     private record Snapshot(String owner, Report totals) {}
     private ObjectMapper mapper;
     private Path file;
 
-    @org.springframework.beans.factory.annotation.Autowired
+    @Autowired
     synchronized void restore(ObjectMapper mapper,
-            @org.springframework.beans.factory.annotation.Value("${usage.file:}") String location) throws IOException {
+            @Value("${usage.file:}") String location) throws IOException {
         if (location.isBlank()) return;
         this.mapper = mapper;
         file = Path.of(location).toAbsolutePath();
@@ -83,25 +87,25 @@ final class UsageLedger {
     }
 
     private void load(String owner, Report r) {
-            if (!settings.pricing().currency().equals(r.currency())) {
-                throw new IllegalStateException("Cannot change budget currency during the UTC day");
-            }
-            Daily d = new Daily(r.utcDate());
-            d.requests = r.requests();
-            d.modelCalls = r.modelCalls();
-            d.rateLimited = r.rateLimited();
-            d.budgetBlocked = r.budgetBlocked();
-            d.failedCalls = r.failedCalls();
-            d.embeddingTokens = r.embeddingTokens();
-            d.input = r.inputTokens();
-            d.output = r.outputTokens();
-            d.context = r.contextTokens();
-            d.history = r.historyTokens();
-            d.cost = r.estimatedCost();
-            // Interrupted calls may already have been billed.
-            d.unconfirmedTokens = r.unconfirmedTokens() + r.inFlightTokens();
-            d.unconfirmedCost = r.unconfirmedCost().add(r.inFlightCost());
-            daily.put(new DayKey(owner, d.date), d);
+        if (!settings.pricing().currency().equals(r.currency())) {
+            throw new IllegalStateException("Cannot change budget currency during the UTC day");
+        }
+        Daily d = new Daily(r.utcDate());
+        d.requests = r.requests();
+        d.modelCalls = r.modelCalls();
+        d.rateLimited = r.rateLimited();
+        d.budgetBlocked = r.budgetBlocked();
+        d.failedCalls = r.failedCalls();
+        d.embeddingTokens = r.embeddingTokens();
+        d.input = r.inputTokens();
+        d.output = r.outputTokens();
+        d.context = r.contextTokens();
+        d.history = r.historyTokens();
+        d.cost = r.estimatedCost();
+        // Interrupted calls may already have been billed.
+        d.unconfirmedTokens = r.unconfirmedTokens() + r.inFlightTokens();
+        d.unconfirmedCost = r.unconfirmedCost().add(r.inFlightCost());
+        daily.put(new DayKey(owner, d.date), d);
     }
 
     private void save(Daily day) {
@@ -131,7 +135,7 @@ final class UsageLedger {
         var window = windows.computeIfAbsent(owner, ignored -> new ArrayDeque<>());
         prune(window, now);
         if (window.isEmpty()) buckets.remove(owner);
-        var bucket = buckets.computeIfAbsent(owner, ignored -> io.github.bucket4j.Bucket.builder()
+        var bucket = buckets.computeIfAbsent(owner, ignored -> Bucket.builder()
                 .addLimit(limit -> limit.capacity(settings.requestsPerMinute())
                         .refillGreedy(settings.requestsPerMinute(), WINDOW)).build());
         if (window.size() >= settings.requestsPerMinute() || !bucket.tryConsume(1)) {
@@ -147,7 +151,7 @@ final class UsageLedger {
         return new Attempt(day);
     }
 
-    @org.springframework.beans.factory.annotation.Value("${ai.embedding-price:0.00020}")
+    @Value("${ai.embedding-price:0.00020}")
     private BigDecimal embeddingPrice = new BigDecimal("0.00020");
 
     synchronized Usage chargeEmbedding(Attempt attempt, int tokens) {

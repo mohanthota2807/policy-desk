@@ -1,6 +1,7 @@
 param([switch]$Gemini, [int]$Port = 8082)
 $ErrorActionPreference = 'Stop'
-Push-Location $PSScriptRoot
+$projectRoot = Split-Path -Parent $PSScriptRoot
+Push-Location $projectRoot
 try {
     $pg = Join-Path $env:LOCALAPPDATA 'PolicyDeskPG'
     $redis = Join-Path $env:LOCALAPPDATA 'PolicyDeskRedis'
