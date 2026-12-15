@@ -1,0 +1,30 @@
+server:
+  address: ${SERVER_ADDRESS:127.0.0.1}
+  port: ${SERVER_PORT:8080}
+  forward-headers-strategy: none
+
+ai:
+  mode: ${RAG_MODE:optimized}
+  provider: ${AI_PROVIDER:local}
+  model: ${AI_MODEL:gpt-4o-mini}
+  encoding: ${AI_ENCODING:O200K_BASE}
+  api-key: ${OPENAI_API_KEY:}
+  max-message-characters: 4000
+  max-input-tokens: ${AI_MAX_INPUT_TOKENS:4000}
+  max-output-tokens: ${AI_MAX_OUTPUT_TOKENS:500}
+  max-context-chunks: ${AI_MAX_CONTEXT_CHUNKS:5}
+  max-context-tokens: ${AI_MAX_CONTEXT_TOKENS:900}
+  max-history-tokens: ${AI_MAX_HISTORY_TOKENS:1200}
+  history-turns: ${AI_HISTORY_TURNS:5}
+  top-k: ${AI_TOP_K:8}
+  minimum-score: ${AI_MINIMUM_SCORE:0.20}
+  baseline-top-k: 30
+  baseline-history-turns: 40
+  pricing:
+    currency: ${AI_CURRENCY:USD}
+    input-cost-per-1k-tokens: ${AI_INPUT_PRICE:0}
+    output-cost-per-1k-tokens: ${AI_OUTPUT_PRICE:0}
+  budget:
+    max-daily-tokens-per-user: ${AI_DAILY_TOKENS:10000}
+    max-daily-cost-per-user: ${AI_DAILY_COST:0.10}
+  requests-per-minute: ${AI_REQUESTS_PER_MINUTE:10}

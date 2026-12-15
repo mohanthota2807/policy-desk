@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Policy Desk</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="shell top-bar">
+    <a class="brand" href="/">Policy Desk</a>
+    <button id="new-chat" class="secondary" type="button">New conversation</button>
+  </header>
+  <main class="shell workspace">
+    <section class="chat" aria-labelledby="chat-title">
+      <header class="intro">
+        <h1 id="chat-title">Ask about company policy</h1>
+        <p>Find answers in the fictional employee handbook.</p>
+      </header>
+      <div id="suggestions" class="suggestions" aria-label="Suggested questions">
+        <button class="secondary" type="button">How many annual leave days do I get?</button>
+        <button class="secondary" type="button">What is the domestic hotel reimbursement limit?</button>
+        <button class="secondary" type="button">How quickly does IT acknowledge a standard ticket?</button>
+      </div>
+      <div id="messages" class="messages" aria-label="Conversation" role="log"></div>
+      <form id="chat-form">
+        <label for="question">Your question</label>
+        <div class="composer">
+          <textarea id="question" name="question" rows="2" maxlength="4000" required
+                    placeholder="Ask about leave, travel, expenses, or another policy"></textarea>
+          <button id="send" type="submit">Send</button>
+        </div>
+        <p id="status" role="status"></p>
+      </form>
+    </section>
+    <aside aria-labelledby="usage-title">
+      <header class="usage-head">
+        <h2 id="usage-title">Today’s usage</h2>
+        <p>Resets at midnight UTC</p>
+      </header>
+      <dl id="usage">
+        <div><dt>Chat requests</dt><dd id="requests">–</dd></div>
+        <div><dt>Input tokens</dt><dd id="inputTokens">–</dd></div>
+        <div><dt>Context tokens</dt><dd id="contextTokens">–</dd></div>
+        <div><dt>History tokens</dt><dd id="historyTokens">–</dd></div>
+        <div><dt>Output tokens</dt><dd id="outputTokens">–</dd></div>
+        <div><dt>Estimated cost</dt><dd id="estimatedCost">–</dd></div>
+      </dl>
+      <button id="clear" class="secondary" type="button" disabled>Clear conversation</button>
+    </aside>
+  </main>
+</body>
+</html>
