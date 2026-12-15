@@ -29,7 +29,7 @@ record AiSettings(
         @Min(1) int requestsPerMinute) {
 
     enum Mode { BASELINE, OPTIMIZED }
-    enum Provider { LOCAL, OPENAI }
+    enum Provider { LOCAL, GEMINI }
 
     record Pricing(@Pattern(regexp = "[A-Z]{3}") @NotNull String currency,
                    @DecimalMin("0") @NotNull BigDecimal inputCostPer1kTokens,

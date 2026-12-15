@@ -73,6 +73,12 @@ async function refreshUsage() {
   }
 }
 
+question.addEventListener("keydown", event => {
+  if (event.key !== "Enter" || event.shiftKey || event.isComposing || event.keyCode === 229) return;
+  event.preventDefault();
+  if (!event.repeat && !busy && question.value.trim()) form.requestSubmit();
+});
+
 form.addEventListener("submit", async event => {
   event.preventDefault();
   const message = question.value.trim();

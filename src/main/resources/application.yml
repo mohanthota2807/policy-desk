@@ -6,9 +6,9 @@ server:
 ai:
   mode: ${RAG_MODE:optimized}
   provider: ${AI_PROVIDER:local}
-  model: ${AI_MODEL:gpt-4o-mini}
+  model: ${AI_MODEL:gemini-3.1-flash-lite}
   encoding: ${AI_ENCODING:O200K_BASE}
-  api-key: ${OPENAI_API_KEY:}
+  api-key: ${GEMINI_API_KEY:}
   max-message-characters: 4000
   max-input-tokens: ${AI_MAX_INPUT_TOKENS:4000}
   max-output-tokens: ${AI_MAX_OUTPUT_TOKENS:500}
@@ -20,6 +20,7 @@ ai:
   minimum-score: ${AI_MINIMUM_SCORE:0.20}
   baseline-top-k: 30
   baseline-history-turns: 40
+  embedding-price: ${GEMINI_EMBEDDING_PRICE:0.00020}
   pricing:
     currency: ${AI_CURRENCY:USD}
     input-cost-per-1k-tokens: ${AI_INPUT_PRICE:0}
@@ -27,4 +28,10 @@ ai:
   budget:
     max-daily-tokens-per-user: ${AI_DAILY_TOKENS:10000}
     max-daily-cost-per-user: ${AI_DAILY_COST:0.10}
+  requests-per-minute: ${rate-limit.requests-per-minute}
+
+rate-limit:
   requests-per-minute: ${AI_REQUESTS_PER_MINUTE:10}
+
+usage:
+  file: ${USAGE_FILE:.policy-desk/usage.json}

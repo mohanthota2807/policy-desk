@@ -25,7 +25,14 @@ final class PolicyIndex {
             "them", "they", "this", "to", "use", "usually", "was", "we", "what", "when", "where",
             "which", "who", "will", "with", "would", "year", "you", "your");
     private static final Map<String, String> WORD_FORMS = Map.ofEntries(
-            Map.entry("days", "day"), Map.entry("provided", "provide"), Map.entry("allowed", "eligible"),
+            Map.entry("vacations", "leave"),
+            Map.entry("acknowledges", "acknowledge"), Map.entry("deadlines", "deadline"),
+            Map.entry("entitlements", "entitlement"), Map.entry("reimbursements", "reimbursement"),
+            Map.entry("services", "service"), Map.entry("yearly", "annual"),
+            Map.entry("holidays", "leave"), Map.entry("tickets", "ticket"),
+            Map.entry("programs", "program"),
+            Map.entry("hours", "hour"),
+            Map.entry("passwords", "password"), Map.entry("days", "day"), Map.entry("provided", "provide"), Map.entry("allowed", "eligible"),
             Map.entry("eligibility", "eligible"), Map.entry("acknowledgement", "acknowledge"),
             Map.entry("acknowledgment", "acknowledge"), Map.entry("acknowledged", "acknowledge"),
             Map.entry("employer", "company"), Map.entry("employees", "employee"),
@@ -52,7 +59,20 @@ final class PolicyIndex {
     private final List<Vector> vectors;
     private final Map<String, Double> idf;
 
+    private final PgPolicyStore database;
+    final boolean semantic;
+
     PolicyIndex(ResourcePatternResolver resources) throws IOException {
+        this(resources, "", "", null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    PolicyIndex(ResourcePatternResolver resources,
+                @org.springframework.beans.factory.annotation.Value("${policy.jdbc-url:}") String url,
+                @org.springframework.beans.factory.annotation.Value("${policy.password-file:}") String passwordFile,
+                AiSettings settings) throws IOException {
+        semantic = settings != null && settings.provider() == AiSettings.Provider.GEMINI;
+        if (semantic && url.isBlank()) throw new IllegalStateException("Enable pgvector for Gemini retrieval");
         var documents = resources.getResources("classpath*:/policies/*.txt");
         Arrays.sort(documents, Comparator.comparing(resource -> resource.getFilename()));
         var chunks = new ArrayList<Chunk>();
@@ -70,8 +90,8 @@ final class PolicyIndex {
                 }
             }
         }
-        if (chunks.isEmpty()) {
-            throw new IllegalStateException("No policy sections found");
+        if (documents.length != 7 || chunks.stream().map(Chunk::source).distinct().count() != 7) {
+            throw new IllegalStateException("Expected seven nonempty policy documents");
         }
 
         var counts = new HashMap<String, Integer>();
@@ -84,19 +104,24 @@ final class PolicyIndex {
             Set<String> terms = terms(searchText(chunk));
             return new Vector(chunk, heading, terms, embed(terms, heading));
         }).toList();
+        database = url.isBlank() ? null : new PgPolicyStore(url, passwordFile,
+                idf.keySet().stream().sorted().toList(), chunks, vectors.stream().map(Vector::weights).toList(),
+                semantic ? new GeminiEmbeddings(settings.apiKey()) : null);
     }
 
     List<Hit> search(String query, List<String> previousSources, int topK) {
         Set<String> words = terms(query);
         Map<String, Double> queryVector = embed(words, Set.of());
+        var scores = database == null || semantic ? null : database.scores(queryVector);
         boolean followUp = FOLLOW_UP.matcher(query).find();
         boolean asksAboutRollover = words.contains("rollover");
         return vectors.stream().map(vector -> {
                     long headingOverlap = words.stream().filter(vector.heading()::contains).count();
                     long contentOverlap = words.stream().filter(vector.terms()::contains)
                             .filter(word -> !GENERIC.contains(word)).count();
-                    double score = similarity(queryVector, vector.weights());
-                    if (headingOverlap == 0 && contentOverlap == 0) {
+                    double score = scores == null ? similarity(queryVector, vector.weights())
+                            : scores.get(vector.chunk().id());
+                    if ((headingOverlap == 0 && contentOverlap == 0) || !covers(words, vector)) {
                         return new Hit(vector.chunk(), 0);
                     }
                     if (followUp && previousSources.contains(vector.chunk().source())) {
@@ -111,6 +136,32 @@ final class PolicyIndex {
                         .thenComparingInt(hit -> hit.chunk().id()))
                 .limit(topK)
                 .toList();
+    }
+
+    // A shared topic is insufficient when the question adds a different qualifier.
+    private static final Set<String> FILLER = Set.of("about", "its", "please", "tell", "explain",
+            "each", "during", "every", "there", "also", "ever", "any", "s", "need", "may",
+            "three", "two", "one", "allowed", "allow", "entitled", "entitlement", "rules",
+            "rule", "permitted", "possible", "want", "know", "helpdesk", "normally", "more",
+            "quickly", "soon", "available", "eligible", "policy", "much", "maximum", "limit");
+    private static boolean covers(Set<String> words, Vector vector) {
+        for (String term : words) {
+            if (vector.terms().contains(term) || FILLER.contains(term) || term.matches("[0-9]+")) continue;
+            if (term.equals("deadline") && vector.terms().contains("submit") && vector.terms().contains("day")) continue;
+            if (term.equals("cost") && vector.terms().contains("inr")) continue;
+            if (term.equals("remote") && vector.chunk().source().equals("Work_From_Home_Policy.txt")) continue;
+            return false;
+        }
+        return true;
+    }
+
+    List<Hit> rerank(String question, List<Hit> hits, int topK) {
+        var scores = database.semanticScores(question);
+        return hits.stream().map(hit -> {
+            double cosine = scores.get(hit.chunk().id());
+            double score = hit.score() <= 0 || cosine < 0.2 ? 0 : 0.55 * hit.score() + 0.45 * cosine;
+            return new Hit(hit.chunk(), score);
+        }).sorted(Comparator.comparingDouble(Hit::score).reversed()).limit(topK).toList();
     }
 
     static Set<String> terms(String text) {

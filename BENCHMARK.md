@@ -1,20 +1,43 @@
-# Baseline vs. optimized
+# Policy Desk benchmarks
 
-Both modes replayed the same 26 turns in a fresh conversation. The replay includes the 20 supplied validation questions and six additional turns, including follow-ups. A supported answer passed when it included the expected policy text and source filename. An unsupported answer passed when the chatbot returned its standard refusal with an empty source list.
+## Verified local benchmark with Redis and pgvector
 
-| Metric per chat request | Baseline | Optimized |
+Run `.\mvnw.cmd "-Dspring.profiles.active=pgvector,redis" verify` with both services running. The 23 tests include validation, API behavior, grounding, rate and budget limits, memory, usage, provider response parsing and both replays. These figures use local TF-IDF extraction and illustrative rates of USD 0.20 input and 0.80 output per 1,000 tokens. They are not Gemini charges.
+
+### Original 20 questions
+
+| Metric | Baseline | Optimized |
 | --- | ---: | ---: |
-| Average input tokens | 1,166.69 | 284.58 |
-| Average retrieved-context tokens | 735.46 | 53.50 |
-| Average conversation-history tokens | 313.77 | 113.62 |
-| Average output tokens | 0.88 | 0.88 |
-| Average total tokens | 1,167.58 | 285.46 |
-| Estimated cost (USD) | 0.23404615 | 0.05762308 |
-| Answer and citation checks passed | 26/26 | 26/26 |
+| Generation attempts | 17 | 17 |
+| Failed generation attempts | 0 | 0 |
+| Unconfirmed tokens reserved | 0 | 0 |
+| Unconfirmed cost reserved | 0.00000 | 0.00000 |
+| Query embedding tokens (total estimate) | 0 | 0 |
+| Average input tokens | 451.35 | 292.60 |
+| Average context tokens | 126.45 | 27.10 |
+| Average history tokens | 208.25 | 148.85 |
+| Average output tokens | 15.00 | 15.00 |
+| Average total tokens | 466.35 | 307.60 |
+| Estimated cost per request (USD) | 0.10227000 | 0.07052000 |
+| Passed answer and citation checks | 20/20 | 20/20 |
 | Correct unsupported refusals | 3/3 | 3/3 |
 
-Averages include all 26 chat requests. Each mode made 23 calls to the local evidence selector. The benchmark used illustrative rates of USD 0.20 per 1,000 input tokens and USD 0.80 per 1,000 output tokens.
+Average total tokens fell by 34.04% and simulated cost fell by 31.05%. Smaller prompts reduced retrieval and history overhead. Extractive memory can lose older details and stricter filtering may reject unfamiliar phrasing.
 
-The optimized pipeline used **75.55% fewer total tokens** and reduced estimated cost by **75.38%**. The largest reduction came from sending fewer policy excerpts. The shorter memory window also lowered input use. Average output stayed the same because the local selector returned a single excerpt ID on each successful call. Both modes passed every check in this corpus. The smaller context and history windows can omit useful evidence in longer or more ambiguous conversations, so the same quality result should be checked on broader queries before changing the defaults.
+### Extended 26 turns
 
-These figures come from prompt estimates and deterministic local selection. Actual model quality, token usage, and charges in OpenAI mode depend on the configured model and rates. See [README.md](README.md) for the commands to reproduce the replay or run it against OpenAI.
+| Metric | Baseline | Optimized |
+| --- | ---: | ---: |
+| Generation attempts | 23 | 23 |
+| Failed generation attempts | 0 | 0 |
+| Unconfirmed tokens reserved | 0 | 0 |
+| Unconfirmed cost reserved | 0.00000 | 0.00000 |
+| Query embedding tokens (total estimate) | 0 | 0 |
+| Average input tokens | 566.85 | 315.77 |
+| Average context tokens | 132.08 | 29.12 |
+| Average history tokens | 313.77 | 165.65 |
+| Average output tokens | 15.85 | 15.85 |
+| Average total tokens | 582.69 | 331.62 |
+| Estimated cost per request (USD) | 0.12604615 | 0.07583077 |
+| Passed answer and citation checks | 26/26 | 26/26 |
+| Correct unsupported refusals | 3/3 | 3/3 |

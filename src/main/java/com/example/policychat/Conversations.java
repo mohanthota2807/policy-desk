@@ -19,6 +19,13 @@ final class Conversations {
     private final ConcurrentHashMap<UUID, Conversation> items = new ConcurrentHashMap<>();
     private final Clock clock;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    RedisState redis;
+
+    void persist(Conversation c) {
+        if (redis != null) redis.put("chat:" + c.owner + ":" + c.id, c.history(), TTL);
+    }
+
     Conversations(Clock clock) {
         this.clock = clock;
     }
@@ -29,11 +36,19 @@ final class Conversations {
                     "Conversation capacity has been reached. Clear an existing conversation or try later.");
         }
         var conversation = new Conversation(UUID.randomUUID(), owner, clock.instant());
-        items.put(conversation.id, conversation);
+        if (redis != null) persist(conversation);
+        else items.put(conversation.id, conversation);
         return conversation;
     }
 
     Conversation find(String owner, UUID id) {
+        if (redis != null) {
+            var turns = redis.get("chat:" + owner + ":" + id, PromptBuilder.Turn[].class);
+            if (turns == null) throw missing();
+            var restored = new Conversation(id, owner, clock.instant());
+            restored.turns.addAll(List.of(turns));
+            return restored;
+        }
         Conversation conversation = items.get(id);
         if (conversation == null || !conversation.owner.equals(owner)) {
             throw missing();
@@ -51,6 +66,7 @@ final class Conversations {
 
     void remove(Conversation conversation) {
         synchronized (conversation) {
+            if (redis != null) redis.delete("chat:" + conversation.owner + ":" + conversation.id);
             conversation.closed = true;
             conversation.turns.clear();
             items.remove(conversation.id, conversation);
