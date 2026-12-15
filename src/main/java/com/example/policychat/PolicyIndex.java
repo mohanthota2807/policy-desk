@@ -27,6 +27,8 @@ final class PolicyIndex {
     private static final Map<String, String> WORD_FORMS = Map.ofEntries(
             Map.entry("days", "day"), Map.entry("provided", "provide"), Map.entry("allowed", "eligible"),
             Map.entry("eligibility", "eligible"), Map.entry("acknowledgement", "acknowledge"),
+            Map.entry("approve", "approval"), Map.entry("approves", "approval"),
+            Map.entry("approvals", "approval"),
             Map.entry("acknowledgment", "acknowledge"), Map.entry("acknowledged", "acknowledge"),
             Map.entry("employer", "company"), Map.entry("employees", "employee"),
             Map.entry("reimbursable", "reimbursement"), Map.entry("reimbursed", "reimbursement"),
@@ -91,6 +93,8 @@ final class PolicyIndex {
         Map<String, Double> queryVector = embed(words, Set.of());
         boolean followUp = FOLLOW_UP.matcher(query).find();
         boolean asksAboutRollover = words.contains("rollover");
+        boolean asksAboutEligibility = words.contains("eligible");
+        boolean asksAboutRemoteApproval = words.contains("remote") && words.contains("approval");
         return vectors.stream().map(vector -> {
                     long headingOverlap = words.stream().filter(vector.heading()::contains).count();
                     long contentOverlap = words.stream().filter(vector.terms()::contains)
@@ -103,6 +107,13 @@ final class PolicyIndex {
                         score += 0.12;
                     }
                     if (asksAboutRollover && vector.heading().contains("rollover")) {
+                        score += 0.28;
+                    }
+                    // Prefer an explicit eligibility section when the question also matches its policy topic.
+                    boolean matchesRemoteApproval = asksAboutRemoteApproval
+                            && vector.terms().contains("remote") && vector.terms().contains("approval");
+                    if (vector.heading().contains("eligible") && contentOverlap > 0
+                            && (asksAboutEligibility || matchesRemoteApproval)) {
                         score += 0.28;
                     }
                     return new Hit(vector.chunk(), Math.min(score, 1.0));

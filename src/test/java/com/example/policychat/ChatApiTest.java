@@ -1,6 +1,7 @@
 package com.example.policychat;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasItem;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -34,6 +35,25 @@ class ChatApiTest {
                     assertThat(hit.chunk().source()).isEqualTo("Travel_Policy.txt");
                     assertThat(hit.chunk().text()).contains("6,000");
                 });
+    }
+
+    @Test
+    void distinguishesWorkFromHomeEligibilityApprovalAndCoreHours() throws Exception {
+        String ip = "192.0.2.16";
+        for (String question : new String[] {
+                "Am I eligible to work from home?",
+                "Can you tell me if I’m eligible to work from home?",
+                "Who approves work from home?"
+        }) {
+            mvc.perform(chat(ip, null, question))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.answer").value(containsString("up to 2 working days per week")))
+                    .andExpect(jsonPath("$.answer").value(containsString("business and manager approval")))
+                    .andExpect(jsonPath("$.sources").value(hasItem("Work_From_Home_Policy.txt")));
+        }
+        mvc.perform(chat(ip, null, "What are the work-from-home core hours?"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.answer").value(containsString("10:00 AM to 5:00 PM")));
     }
 
     @Test
