@@ -21,7 +21,7 @@ import org.springframework.stereotype.Component;
 final class PolicyIndex {
     private static final Pattern WORD = Pattern.compile("[a-z0-9]+");
     private static final Set<String> STOP = Set.of(
-            "a", "an", "and", "are", "at", "be", "by", "can", "could", "company", "do", "does",
+            "a", "am", "an", "and", "are", "at", "be", "by", "can", "could", "company", "do", "does",
             "employee", "for", "from", "get", "have", "how", "i", "if", "in", "is", "it", "many",
             "me", "my", "of", "on", "or", "our", "per", "provide", "should", "that", "the", "their",
             "them", "they", "this", "to", "use", "usually", "was", "we", "what", "when", "where",
@@ -36,6 +36,8 @@ final class PolicyIndex {
             Map.entry("hours", "hour"),
             Map.entry("passwords", "password"), Map.entry("days", "day"), Map.entry("provided", "provide"), Map.entry("allowed", "eligible"),
             Map.entry("eligibility", "eligible"), Map.entry("acknowledgement", "acknowledge"),
+            Map.entry("approve", "approval"), Map.entry("approves", "approval"),
+            Map.entry("approvals", "approval"),
             Map.entry("acknowledgment", "acknowledge"), Map.entry("acknowledged", "acknowledge"),
             Map.entry("employer", "company"), Map.entry("employees", "employee"),
             Map.entry("reimbursable", "reimbursement"), Map.entry("reimbursed", "reimbursement"),
@@ -117,6 +119,8 @@ final class PolicyIndex {
         var scores = database == null || semantic ? null : database.scores(queryVector);
         boolean followUp = FOLLOW_UP.matcher(query).find();
         boolean asksAboutRollover = words.contains("rollover");
+        boolean asksAboutEligibility = words.contains("eligible");
+        boolean asksAboutRemoteApproval = words.contains("remote") && words.contains("approval");
         return vectors.stream().map(vector -> {
                     long headingOverlap = words.stream().filter(vector.heading()::contains).count();
                     long contentOverlap = words.stream().filter(vector.terms()::contains)
@@ -130,6 +134,13 @@ final class PolicyIndex {
                         score += 0.12;
                     }
                     if (asksAboutRollover && vector.heading().contains("rollover")) {
+                        score += 0.28;
+                    }
+                    // Prefer an explicit eligibility section when the question also matches its policy topic.
+                    boolean matchesRemoteApproval = asksAboutRemoteApproval
+                            && vector.terms().contains("remote") && vector.terms().contains("approval");
+                    if (vector.heading().contains("eligible") && contentOverlap > 0
+                            && (asksAboutEligibility || matchesRemoteApproval)) {
                         score += 0.28;
                     }
                     return new Hit(vector.chunk(), Math.min(score, 1.0));
@@ -168,6 +179,7 @@ final class PolicyIndex {
 
     static Set<String> terms(String text) {
         String normalized = text.toLowerCase(Locale.ROOT)
+                .replaceAll("\\bi['\\u2019]m\\b", "i am")
                 .replaceAll("\\b(work[ -]+from[ -]+home|wfh|work remotely|remote work)\\b", "remote")
                 .replaceAll("\\b(annual vacation|vacation|paid time off)\\b", "annual leave")
                 .replaceAll("\\b(carry forward|carried forward|carry over)\\b", "rollover")
