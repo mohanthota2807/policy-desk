@@ -1,0 +1,4 @@
+desk:
+  redis-password: ${LOCALAPPDATA}/PolicyDeskRedis/app.pass
+usage:
+  file: ""

@@ -16,7 +16,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.core.io.ClassPathResource;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE, properties = {
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE, properties = {"usage.file=", "desk.namespace=test-${random.uuid}",
         "ai.provider=${benchmark.provider:local}",
         "ai.requests-per-minute=100", "ai.budget.max-daily-tokens-per-user=1000000",
         "ai.budget.max-daily-cost-per-user=100",
@@ -49,21 +49,27 @@ class OptimizationBenchmarkTest {
 
     @Test
     void comparesBothModesWithTheSameQuestions() throws Exception {
-        if (settings.provider() == AiSettings.Provider.OPENAI) {
+        if (settings.provider() == AiSettings.Provider.GEMINI) {
             assertThat(System.getenv("AI_INPUT_PRICE")).as("live input price").isNotBlank();
             assertThat(System.getenv("AI_OUTPUT_PRICE")).as("live output price").isNotBlank();
         }
         var cases = loadCases();
+        compare(cases.subList(0, 20), settings.provider() == AiSettings.Provider.GEMINI
+                ? "optimization-live.md" : "optimization-comparison.md");
+        if (settings.provider() == AiSettings.Provider.LOCAL) {
+            compare(cases, "optimization-extended.md");
+        }
+    }
+
+    private void compare(List<Case> cases, String file) throws Exception {
         var baseline = run(AiSettings.Mode.BASELINE, cases);
         var optimized = run(AiSettings.Mode.OPTIMIZED, cases);
         Files.createDirectories(Path.of("target"));
-        Files.writeString(Path.of("target/optimization-comparison.md"), report(baseline, optimized, cases));
-        if (settings.provider() == AiSettings.Provider.LOCAL) {
-            assertThat(baseline.failures()).as("baseline answer/citation failures").isEmpty();
-            assertThat(optimized.failures()).as("optimized answer/citation failures").isEmpty();
-            assertThat(optimized.usage.totalTokens()).isLessThan(baseline.usage.totalTokens());
-            assertThat(optimized.usage.estimatedCost()).isLessThan(baseline.usage.estimatedCost());
-        }
+        Files.writeString(Path.of("target", file), report(baseline, optimized, cases));
+        assertThat(baseline.failures()).as("baseline answer/citation failures").isEmpty();
+        assertThat(optimized.failures()).as("optimized answer/citation failures").isEmpty();
+        assertThat(optimized.usage.totalTokens()).isLessThan(baseline.usage.totalTokens());
+        assertThat(optimized.usage.estimatedCost()).isLessThan(baseline.usage.estimatedCost());
     }
 
     private static List<Case> loadCases() throws Exception {
@@ -89,12 +95,35 @@ class OptimizationBenchmarkTest {
     }
 
     private Run run(AiSettings.Mode mode, List<Case> cases) {
-        String owner = "benchmark-" + mode;
+        String owner = "benchmark-" + mode + cases.size();
         UUID conversation = null;
         var failures = new ArrayList<String>();
         int successfulRefusals = 0;
+        int number = 0;
         for (Case row : cases) {
-            var response = chats.ask(owner, conversation, row.question, mode);
+            number++;
+            if (settings.provider() == AiSettings.Provider.GEMINI) {
+                System.out.printf("Gemini %s question %d/%d%n", mode, number, cases.size());
+                if (number > 1) pause(13000);
+            }
+            ChatService.Reply response;
+            for (int retry = 0; ; retry++) {
+                try {
+                    response = chats.ask(owner, conversation, row.question, mode);
+                    break;
+                } catch (ApiFailure error) {
+                    long delay = retryDelay(error.code, retry);
+                    if (settings.provider() != AiSettings.Provider.GEMINI || delay == 0) throw error;
+                    System.out.printf("Gemini %s Q%d %s. Retrying in %d seconds.%n",
+                            mode, number, error.getMessage(), delay / 1000);
+                    pause(delay);
+                }
+            }
+            if (settings.provider() == AiSettings.Provider.GEMINI) {
+                System.out.printf("Completed %s Q%d input=%d output=%d estimatedCost=%s%n",
+                        mode, number, response.usage().inputTokens(), response.usage().outputTokens(),
+                        response.usage().estimatedCost());
+            }
             conversation = response.conversationId();
             if (!row.expected.matches(response)) {
                 failures.add(row.question + " -> " + response.answer() + " " + response.sources());
@@ -103,6 +132,25 @@ class OptimizationBenchmarkTest {
             }
         }
         return new Run(ledger.report(owner), successfulRefusals, List.copyOf(failures));
+    }
+
+    static long retryDelay(String code, int retry) {
+        if (retry >= 2) return 0;
+        return switch (code) {
+            case "gemini_429" -> retry == 0 ? 65000 : 0;
+            case "gemini_timeout", "gemini_io", "gemini_500", "gemini_502", "gemini_503", "gemini_504"
+                    -> retry == 0 ? 5000 : 15000;
+            default -> 0;
+        };
+    }
+
+    private static void pause(long millis) {
+        try {
+            Thread.sleep(millis);
+        } catch (InterruptedException error) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Benchmark interrupted", error);
+        }
     }
 
     private String report(Run baseline, Run optimized, List<Case> cases) {
@@ -117,7 +165,11 @@ class OptimizationBenchmarkTest {
 
                 | Metric | Baseline | Optimized |
                 | --- | ---: | ---: |
-                | Model calls | %d | %d |
+                | Generation attempts | %d | %d |
+                | Failed generation attempts | %d | %d |
+                | Unconfirmed tokens reserved | %d | %d |
+                | Unconfirmed cost reserved | %s | %s |
+                | Query embedding tokens (total estimate) | %d | %d |
                 | Average input tokens | %s | %s |
                 | Average context tokens | %s | %s |
                 | Average history tokens | %s | %s |
@@ -133,6 +185,10 @@ class OptimizationBenchmarkTest {
                 """.formatted(settings.provider(), count, settings.pricing().currency(),
                 settings.pricing().inputCostPer1kTokens(), settings.pricing().outputCostPer1kTokens(),
                 baseline.usage.modelCalls(), optimized.usage.modelCalls(),
+                baseline.usage.failedCalls(), optimized.usage.failedCalls(),
+                baseline.usage.unconfirmedTokens(), optimized.usage.unconfirmedTokens(),
+                baseline.usage.unconfirmedCost(), optimized.usage.unconfirmedCost(),
+                baseline.usage.embeddingTokens(), optimized.usage.embeddingTokens(),
                 average(baseline.usage.inputTokens(), count), average(optimized.usage.inputTokens(), count),
                 average(baseline.usage.contextTokens(), count), average(optimized.usage.contextTokens(), count),
                 average(baseline.usage.historyTokens(), count), average(optimized.usage.historyTokens(), count),

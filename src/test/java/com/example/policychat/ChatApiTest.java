@@ -19,7 +19,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-@SpringBootTest(properties = {"ai.provider=local", "ai.mode=optimized", "ai.requests-per-minute=4",
+@SpringBootTest(properties = {"usage.file=", "desk.namespace=test-${random.uuid}", "ai.provider=local", "ai.mode=optimized", "ai.requests-per-minute=4",
         "ai.budget.max-daily-cost-per-user=1",
         "ai.pricing.input-cost-per-1k-tokens=0.20", "ai.pricing.output-cost-per-1k-tokens=0.80"})
 @AutoConfigureMockMvc
@@ -131,6 +131,18 @@ class ChatApiTest {
         mvc.perform(chat("192.0.2.15", "bad-id", "What is the leave policy?"))
                 .andExpect(status().isBadRequest());
         mvc.perform(get("/")).andExpect(status().isOk());
+    }
+
+    @Test
+    void refusesMisleadingMatchesBeforeSpendingTokens() throws Exception {
+        for (String question : java.util.List.of("How many maternity leave days are provided?",
+                "What is the international hotel reimbursement limit?",
+                "How many annual leave days does the CEO get?", "What is the sick leave payout rate?")) {
+            mvc.perform(chat("192.0.2.20", null, question))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.sources").isEmpty())
+                    .andExpect(jsonPath("$.answer").value(ChatService.NOT_FOUND))
+                    .andExpect(jsonPath("$.usage.totalTokens").value(0));
+        }
     }
 
     private MockHttpServletRequestBuilder chat(String address, String id, String question) throws Exception {

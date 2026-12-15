@@ -1,16 +1,13 @@
 package com.example.policychat;
 
-import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
-import java.util.regex.Pattern;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 @Service
 final class ChatService {
     static final String NOT_FOUND = "I could not find that information in the available knowledge base.";
-    private static final Pattern IDS = Pattern.compile("[1-9][0-9]{0,5}(\\s*,\\s*[1-9][0-9]{0,5}){0,2}");
     private final AiSettings settings;
     private final PolicyIndex index;
     private final PromptBuilder prompts;
@@ -36,6 +33,10 @@ final class ChatService {
     }
 
     Reply ask(String owner, UUID id, String message, AiSettings.Mode mode) {
+        return ledger.locked(owner, () -> process(owner, id, message, mode));
+    }
+
+    private Reply process(String owner, UUID id, String message, AiSettings.Mode mode) {
         String question = message.strip();
         if (question.isBlank() || question.length() > settings.maxMessageCharacters()) {
             throw new ApiFailure(HttpStatus.BAD_REQUEST, "invalid_message", "Enter a valid question within the character limit.");
@@ -52,6 +53,7 @@ final class ChatService {
                 var reply = answer(attempt, conversation, question, mode);
                 conversations.touch(conversation);
                 conversation.append(new PromptBuilder.Turn(question, reply.answer(), reply.sources()));
+                conversations.persist(conversation);
                 return reply;
             }
         } catch (RuntimeException error) {
@@ -68,14 +70,26 @@ final class ChatService {
     }
 
     History history(String owner, UUID id) {
+        return ledger.locked(owner, () -> readHistory(owner, id));
+    }
+
+    private History readHistory(String owner, UUID id) {
         var conversation = conversations.find(owner, id);
         synchronized (conversation) {
             conversations.touch(conversation);
+            conversations.persist(conversation);
             return new History(id, conversation.history());
         }
     }
 
     void clear(String owner, UUID id) {
+        ledger.locked(owner, () -> {
+            clearHistory(owner, id);
+            return true;
+        });
+    }
+
+    private void clearHistory(String owner, UUID id) {
         var conversation = conversations.find(owner, id);
         synchronized (conversation) {
             conversations.touch(conversation);
@@ -96,13 +110,27 @@ final class ChatService {
                 break;
             }
         }
-        var hits = index.search(question, previousSources, topK);
+        var hits = index.search(question, previousSources, index.semantic ? Integer.MAX_VALUE : topK);
+        var queryUsage = ledger.noCall();
+        if (index.semantic) {
+            if (hits.stream().noneMatch(hit -> hit.score() > 0)) {
+                return new Reply(conversation.id, NOT_FOUND, List.of(), queryUsage);
+            }
+            queryUsage = ledger.chargeEmbedding(attempt, prompts.tokens("task: question answering | query: " + question));
+            hits = index.rerank(question, hits, topK);
+        }
         var prompt = prompts.build(question, history, hits, mode);
         if (prompt.evidence().stream().noneMatch(hit -> hit.score() >= settings.minimumScore())) {
-            return new Reply(conversation.id, NOT_FOUND, List.of(), ledger.noCall());
+            return new Reply(conversation.id, NOT_FOUND, List.of(), queryUsage);
         }
 
-        int maxOutput = optimized ? Math.min(settings.maxOutputTokens(), 32) : settings.maxOutputTokens();
+        // A valid response can contain at most one full passage.
+        int longest = prompt.evidence().stream().mapToInt(hit -> prompts.tokens(hit.chunk().text())).max().orElse(0);
+        int maxOutput = settings.provider() == AiSettings.Provider.GEMINI
+                ? settings.maxOutputTokens() : Math.min(settings.maxOutputTokens(), longest + 8);
+        if (model instanceof EvidenceModel provider && settings.provider() == AiSettings.Provider.GEMINI) {
+            prompt = provider.measured(prompt);
+        }
         var reservation = ledger.reserve(attempt, prompt, maxOutput);
         ModelClient.Completion completion;
         try {
@@ -111,26 +139,15 @@ final class ChatService {
             ledger.fail(reservation);
             throw failure;
         }
-        var usage = ledger.complete(reservation, prompt, completion);
-        var selected = selectedChunks(prompt, completion.selection());
-        if (selected.isEmpty() || completion.outputTokens() > maxOutput
+        var usage = ledger.combined(queryUsage, ledger.complete(reservation, prompt, completion));
+        String answer = completion.selection().strip();
+        var match = prompt.evidence().stream()
+                .filter(hit -> hit.score() >= settings.minimumScore() && hit.chunk().text().equals(answer))
+                .findFirst();
+        if (match.isEmpty() || completion.outputTokens() > maxOutput || prompts.tokens(answer) > maxOutput
                 || completion.inputTokens() > settings.maxInputTokens()) {
             return new Reply(conversation.id, NOT_FOUND, List.of(), usage);
         }
-        var excerpts = selected.stream().map(PolicyIndex.Chunk::text).toList();
-        var sources = selected.stream().map(PolicyIndex.Chunk::source).distinct().toList();
-        return new Reply(conversation.id, String.join("\n\n", excerpts), sources, usage);
-    }
-
-    private List<PolicyIndex.Chunk> selectedChunks(PromptBuilder.Prompt prompt, String selection) {
-        String output = selection.strip();
-        if (!IDS.matcher(output).matches()) {
-            return List.of();
-        }
-        var ids = Arrays.stream(output.split(",")).map(String::strip).map(Integer::parseInt).distinct().toList();
-        var selected = prompt.evidence().stream()
-                .filter(hit -> hit.score() >= settings.minimumScore() && ids.contains(hit.chunk().id()))
-                .map(PolicyIndex.Hit::chunk).toList();
-        return selected.size() == ids.size() ? selected : List.of();
+        return new Reply(conversation.id, answer, List.of(match.get().chunk().source()), usage);
     }
 }

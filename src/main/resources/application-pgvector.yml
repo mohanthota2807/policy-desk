@@ -1,0 +1,3 @@
+policy:
+  jdbc-url: jdbc:postgresql://127.0.0.1:55432/policy_desk?connectTimeout=3&socketTimeout=10
+  password-file: ${LOCALAPPDATA}/PolicyDeskPG/app.pass

@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 1040" width="1120" height="1040" role="img" aria-labelledby="title desc"><title id="title">Policy Desk architecture</title><desc id="desc">Startup indexing, request processing, Redis state and guardrails for Gemini with pgvector.</desc>
+<rect x="0" y="0" width="1120" height="1040" rx="22" fill="#0B1726" stroke="none"/>
+<text x="36" y="54" font-family="Arial, sans-serif" font-size="34" fill="#EAF3FF" font-weight="700" text-anchor="start">Policy Desk</text>
+<text x="260" y="52" font-family="Arial, sans-serif" font-size="24" fill="#BCD0E3" font-weight="400" text-anchor="start">System architecture</text>
+<text x="824" y="50" font-family="Arial, sans-serif" font-size="18" fill="#65E2C5" font-weight="700" text-anchor="start">GEMINI   /   OPTIMIZED</text>
+<path d="M36 80H1084" fill="none" stroke="#30465C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="36" y="119" font-family="Arial, sans-serif" font-size="17" fill="#94BFFF" font-weight="700" text-anchor="start">01    INDEXING</text>
+<text x="245" y="119" font-family="Arial, sans-serif" font-size="19" fill="#BCD0E3" font-weight="400" text-anchor="start">Run once per policy revision</text>
+<rect x="36" y="139" width="241" height="102" rx="14" fill="#162A40" stroke="none"/>
+<g transform="translate(51,172)">
+<path d="M3 1H20L29 10V33H3Z M20 1V11H29 M9 18H23 M9 24H20" fill="none" stroke="#94BFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="96" y="181" font-family="Arial, sans-serif" font-size="21" fill="#EAF3FF" font-weight="700" text-anchor="start">7 policy files</text>
+<text x="96" y="211" font-family="Arial, sans-serif" font-size="17" fill="#BCD0E3" font-weight="400" text-anchor="start">Text documents</text>
+<path d="M281 190 L301 190" stroke="#94BFFF" stroke-width="2.5"/><path d="M301 190 l-9 -5 v10 Z" fill="#94BFFF" transform="rotate(0 301 190)"/>
+<rect x="305" y="139" width="241" height="102" rx="14" fill="#162A40" stroke="none"/>
+<g transform="translate(320,172)">
+<path d="M1 4H31V13H1Z M1 21H31V30H1Z M7 8H14 M7 25H14" fill="none" stroke="#94BFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="365" y="181" font-family="Arial, sans-serif" font-size="21" fill="#EAF3FF" font-weight="700" text-anchor="start">33 passages</text>
+<text x="365" y="211" font-family="Arial, sans-serif" font-size="17" fill="#BCD0E3" font-weight="400" text-anchor="start">Section boundaries</text>
+<path d="M550 190 L570 190" stroke="#94BFFF" stroke-width="2.5"/><path d="M570 190 l-9 -5 v10 Z" fill="#94BFFF" transform="rotate(0 570 190)"/>
+<rect x="574" y="139" width="241" height="102" rx="14" fill="#162A40" stroke="none"/>
+<g transform="translate(589,172)">
+<path d="M16 0Q17 15 32 17Q17 18 16 34Q14 18 0 17Q14 16 16 0Z" fill="none" stroke="#94BFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="634" y="181" font-family="Arial, sans-serif" font-size="21" fill="#EAF3FF" font-weight="700" text-anchor="start">Embedding 2</text>
+<text x="634" y="211" font-family="Arial, sans-serif" font-size="17" fill="#BCD0E3" font-weight="400" text-anchor="start">768 dimensions</text>
+<path d="M819 190 L839 190" stroke="#94BFFF" stroke-width="2.5"/><path d="M839 190 l-9 -5 v10 Z" fill="#94BFFF" transform="rotate(0 839 190)"/>
+<rect x="843" y="139" width="241" height="102" rx="14" fill="#162A40" stroke="none"/>
+<g transform="translate(858,172)">
+<path d="M1 7C1 -1 31 -1 31 7S1 15 1 7V27C1 35 31 35 31 27V7 M1 17C1 25 31 25 31 17" fill="none" stroke="#94BFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="903" y="181" font-family="Arial, sans-serif" font-size="21" fill="#EAF3FF" font-weight="700" text-anchor="start">PostgreSQL</text>
+<text x="903" y="211" font-family="Arial, sans-serif" font-size="17" fill="#BCD0E3" font-weight="400" text-anchor="start">pgvector</text>
+<text x="36" y="294" font-family="Arial, sans-serif" font-size="17" fill="#65E2C5" font-weight="700" text-anchor="start">02    CHAT REQUEST</text>
+<text x="300" y="294" font-family="Arial, sans-serif" font-size="19" fill="#BCD0E3" font-weight="400" text-anchor="start">Spring Boot  /  Java 17</text>
+<text x="742" y="294" font-family="Arial, sans-serif" font-size="17" fill="#94BFFF" font-weight="700" text-anchor="start">DEPENDENCIES</text>
+<rect x="36" y="318" width="637" height="83" rx="12" fill="#162A40" stroke="none"/>
+<g transform="translate(56,342)">
+<path d="M2 3H30V25H18L9 33V25H2Z M8 11H23M8 17H18" fill="none" stroke="#65E2C5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="109" y="351" font-family="Arial, sans-serif" font-size="23" fill="#EAF3FF" font-weight="700" text-anchor="start">Browser sends a question</text>
+<text x="109" y="380" font-family="Arial, sans-serif" font-size="19" fill="#BCD0E3" font-weight="400" text-anchor="start">POST /api/chat  +  optional conversation ID</text>
+<path d="M72 402 L72 418" stroke="#65E2C5" stroke-width="2.5"/><path d="M72 418 l-9 -5 v10 Z" fill="#65E2C5" transform="rotate(90 72 418)"/>
+<path d="M674 359h48m-7 -6l7 6l-7 6" fill="none" stroke="#6587AE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="742" y="351" font-family="Arial, sans-serif" font-size="22" fill="#94BFFF" font-weight="700" text-anchor="start">ChatController</text>
+<text x="742" y="380" font-family="Arial, sans-serif" font-size="18" fill="#BCD0E3" font-weight="400" text-anchor="start">Validate text and client IP</text>
+<rect x="36" y="419" width="637" height="83" rx="12" fill="#162A40" stroke="none"/>
+<g transform="translate(56,443)">
+<path d="M16 1L30 6V16Q30 26 16 33Q2 26 2 16V6Z M9 16L14 21L23 11" fill="none" stroke="#65E2C5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="109" y="452" font-family="Arial, sans-serif" font-size="23" fill="#EAF3FF" font-weight="700" text-anchor="start">Apply rate and history limits</text>
+<text x="109" y="481" font-family="Arial, sans-serif" font-size="19" fill="#BCD0E3" font-weight="400" text-anchor="start">10 requests per minute per client IP</text>
+<path d="M72 503 L72 519" stroke="#65E2C5" stroke-width="2.5"/><path d="M72 519 l-9 -5 v10 Z" fill="#65E2C5" transform="rotate(90 72 519)"/>
+<path d="M674 460h48m-7 -6l7 6l-7 6" fill="none" stroke="#6587AE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="742" y="452" font-family="Arial, sans-serif" font-size="22" fill="#94BFFF" font-weight="700" text-anchor="start">Bucket4j + Redis</text>
+<text x="742" y="481" font-family="Arial, sans-serif" font-size="18" fill="#BCD0E3" font-weight="400" text-anchor="start">Rolling window and recent turns</text>
+<rect x="36" y="520" width="637" height="83" rx="12" fill="#162A40" stroke="none"/>
+<g transform="translate(56,544)">
+<path d="M24 13A11 11 0 1 1 2 13A11 11 0 1 1 24 13M21 21L32 32" fill="none" stroke="#65E2C5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="109" y="553" font-family="Arial, sans-serif" font-size="23" fill="#EAF3FF" font-weight="700" text-anchor="start">Rank matching policy passages</text>
+<text x="109" y="582" font-family="Arial, sans-serif" font-size="19" fill="#BCD0E3" font-weight="400" text-anchor="start">55% lexical score + 45% cosine similarity</text>
+<path d="M72 604 L72 620" stroke="#65E2C5" stroke-width="2.5"/><path d="M72 620 l-9 -5 v10 Z" fill="#65E2C5" transform="rotate(90 72 620)"/>
+<path d="M674 561h48m-7 -6l7 6l-7 6" fill="none" stroke="#6587AE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="742" y="553" font-family="Arial, sans-serif" font-size="22" fill="#94BFFF" font-weight="700" text-anchor="start">Gemini + pgvector</text>
+<text x="742" y="582" font-family="Arial, sans-serif" font-size="18" fill="#BCD0E3" font-weight="400" text-anchor="start">Query embedding and search</text>
+<rect x="36" y="621" width="637" height="83" rx="12" fill="#162A40" stroke="none"/>
+<g transform="translate(56,645)">
+<path d="M2 4H30M2 13H24M2 22H19M2 31H15" fill="none" stroke="#65E2C5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="109" y="654" font-family="Arial, sans-serif" font-size="23" fill="#EAF3FF" font-weight="700" text-anchor="start">Assemble a bounded prompt</text>
+<text x="109" y="683" font-family="Arial, sans-serif" font-size="19" fill="#BCD0E3" font-weight="400" text-anchor="start">8 candidates, 5 passages, 900 context tokens</text>
+<path d="M72 705 L72 721" stroke="#65E2C5" stroke-width="2.5"/><path d="M72 721 l-9 -5 v10 Z" fill="#65E2C5" transform="rotate(90 72 721)"/>
+<path d="M674 662h48m-7 -6l7 6l-7 6" fill="none" stroke="#6587AE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="742" y="654" font-family="Arial, sans-serif" font-size="22" fill="#94BFFF" font-weight="700" text-anchor="start">Redis memory</text>
+<text x="742" y="683" font-family="Arial, sans-serif" font-size="18" fill="#BCD0E3" font-weight="400" text-anchor="start">5 turns and a short fact summary</text>
+<rect x="36" y="722" width="637" height="83" rx="12" fill="#162A40" stroke="none"/>
+<g transform="translate(56,746)">
+<path d="M2 32H32M6 26V16M17 26V4M28 26V10" fill="none" stroke="#65E2C5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="109" y="755" font-family="Arial, sans-serif" font-size="23" fill="#EAF3FF" font-weight="700" text-anchor="start">Count tokens and reserve budget</text>
+<text x="109" y="784" font-family="Arial, sans-serif" font-size="19" fill="#BCD0E3" font-weight="400" text-anchor="start">4,000 input tokens and 500 output tokens</text>
+<path d="M72 806 L72 822" stroke="#65E2C5" stroke-width="2.5"/><path d="M72 822 l-9 -5 v10 Z" fill="#65E2C5" transform="rotate(90 72 822)"/>
+<path d="M674 763h48m-7 -6l7 6l-7 6" fill="none" stroke="#6587AE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="742" y="755" font-family="Arial, sans-serif" font-size="22" fill="#94BFFF" font-weight="700" text-anchor="start">Redis ledger</text>
+<text x="742" y="784" font-family="Arial, sans-serif" font-size="18" fill="#BCD0E3" font-weight="400" text-anchor="start">10,000 tokens or $0.10 daily</text>
+<rect x="36" y="823" width="637" height="83" rx="12" fill="#162A40" stroke="none"/>
+<g transform="translate(56,847)">
+<path d="M2 18L12 28L31 6" fill="none" stroke="#65E2C5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="109" y="856" font-family="Arial, sans-serif" font-size="23" fill="#EAF3FF" font-weight="700" text-anchor="start">Check the answer against evidence</text>
+<text x="109" y="885" font-family="Arial, sans-serif" font-size="19" fill="#BCD0E3" font-weight="400" text-anchor="start">Return the verified passage, filename and usage</text>
+<path d="M674 864h48m-7 -6l7 6l-7 6" fill="none" stroke="#6587AE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="742" y="856" font-family="Arial, sans-serif" font-size="22" fill="#94BFFF" font-weight="700" text-anchor="start">Gemini 3.1 Flash-Lite</text>
+<text x="742" y="885" font-family="Arial, sans-serif" font-size="18" fill="#BCD0E3" font-weight="400" text-anchor="start">Quote one passage or decline</text>
+<path d="M1088 190H1104V562H1080M1086 556L1080 562L1086 568" fill="none" stroke="#6587AE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="36" y="930" width="1048" height="86" rx="14" fill="#302A2A" stroke="none"/>
+<text x="56" y="964" font-family="Arial, sans-serif" font-size="18" fill="#FFCB8C" font-weight="700" text-anchor="start">HTTP 400</text>
+<text x="56" y="994" font-family="Arial, sans-serif" font-size="19" fill="#EAF3FF" font-weight="400" text-anchor="start">Blank or oversized input</text>
+<text x="361" y="964" font-family="Arial, sans-serif" font-size="18" fill="#FFCB8C" font-weight="700" text-anchor="start">HTTP 429</text>
+<text x="361" y="994" font-family="Arial, sans-serif" font-size="19" fill="#EAF3FF" font-weight="400" text-anchor="start">Rate or budget exceeded</text>
+<text x="696" y="964" font-family="Arial, sans-serif" font-size="18" fill="#FFCB8C" font-weight="700" text-anchor="start">REFUSAL</text>
+<text x="696" y="994" font-family="Arial, sans-serif" font-size="19" fill="#EAF3FF" font-weight="400" text-anchor="start">Missing or unverified evidence</text>
+</svg>
